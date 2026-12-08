@@ -88,36 +88,34 @@ fun TrainScreen(nav: NavHostController) {
                     Button(onClick = { nav.navigate(Routes.PLANS) }) { Text("Choose a plan") }
                 }
             } else {
-                val idx = d.nextDayIndex % plan.days.size
-                val day = plan.days[idx]
+                val next = com.austun.fitness.data.Recovery.next(d, plan)
                 SectionCard(plan.name, action = { TextButton(onClick = { nav.navigate(Routes.PLANS) }) { Text("Change") } }) {
                     Text("${plan.gym} • ${plan.level} • ${plan.daysPerWeek}×/week", style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     VSpace()
-                    Text(if (d.activeSession != null) "In progress: ${d.activeSession!!.dayName}" else "Next up: ${day.name}",
-                        style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text(day.focus, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-                    VSpace()
-                    day.exercises.forEach { ex ->
-                        Row(Modifier.padding(vertical = 2.dp)) {
-                            Text(ex.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                            Text("${ex.sets} × ${ex.reps}", style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (d.activeSession != null) {
+                        Text("In progress: ${d.activeSession!!.dayName}", style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold)
+                        VSpace()
+                        Button(onClick = { nav.navigate(Routes.WORKOUT) }) {
+                            Icon(Icons.Filled.PlayArrow, null); HSpace(4); Text("Resume")
                         }
-                    }
-                    VSpace(12)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { startWorkout(); nav.navigate(Routes.WORKOUT) }) {
-                            Icon(Icons.Filled.PlayArrow, null); HSpace(4)
-                            Text(if (d.activeSession != null) "Resume" else "Start workout")
+                    } else {
+                        NextWorkoutBlock(nav, plan, next)
+                        VSpace(12)
+                        next.scheduled.exercises.forEach { ex ->
+                            Row(Modifier.padding(vertical = 2.dp)) {
+                                Text(ex.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                                Text("${ex.sets} × ${ex.reps}", style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
                         }
-                        if (d.activeSession == null) OutlinedButton(onClick = {
-                            Store.update { it.copy(nextDayIndex = it.nextDayIndex + 1) }
-                        }) { Text("Skip day") }
+                        TextButton(onClick = { Store.update { it.copy(nextDayIndex = it.nextDayIndex + 1) } }) { Text("Skip this day") }
                     }
                 }
             }
         }
+        item { RecoveryCard() }
         item {
             val week = d.sessions.filter { Dates.parse(it.date) >= Dates.parse(Dates.today()).minusDays(6) }
             SectionCard("This week") {
@@ -339,7 +337,8 @@ fun WorkoutScreen(nav: NavHostController) {
                 Button(onClick = {
                     Store.update { s ->
                         val done = s.activeSession!!.copy(finishedAt = System.currentTimeMillis())
-                        s.copy(sessions = s.sessions + done, activeSession = null, nextDayIndex = s.nextDayIndex + 1)
+                        s.copy(sessions = s.sessions + done, activeSession = null,
+                            nextDayIndex = s.nextDayIndex + if (done.advancesPlan) 1 else 0)
                     }
                     confirmFinish = false
                     nav.popBackStack()

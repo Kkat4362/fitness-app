@@ -19,6 +19,7 @@ with the same key every time, so a new build installs over the old one and keeps
   - Each exercise lists a swap for when the machine is taken
   - The logger pre-fills your last weights and has a rest timer
   - History with volume
+  - **Soreness-aware**: tracks which muscles each workout hit and how long they need to recover (24–72 h, depending on sets). If your next plan day would hit sore muscles, the app offers another plan day that trains recovered muscles instead, and the skipped day stays next in line. Tap any muscle to mark it still sore or feeling fine.
 - **Body**: U.S. Navy tape-measure body fat %, weight and body-fat trend charts, and private progress photos with side-by-side compare.
 - **Settings**: profile, activity level, goal (cut/maintain/bulk) → Mifflin–St Jeor targets; API keys; JSON backup and restore.
 

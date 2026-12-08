@@ -133,6 +133,7 @@ data class WorkoutSession(
     val exercises: List<ExerciseLog>,
     val notes: String = "",
     val weightUnit: String = "lb",
+    val advancesPlan: Boolean = true,
 )
 
 @Serializable
@@ -167,6 +168,8 @@ data class AppData(
     val sessions: List<WorkoutSession> = emptyList(),
     val body: List<BodyEntry> = emptyList(),
     val photos: List<ProgressPhoto> = emptyList(),
+    val soreUntil: Map<String, Long> = emptyMap(),   // muscle -> manually marked sore until
+    val freshSince: Map<String, Long> = emptyMap(),  // muscle -> marked "feels fine" at
 )
 
 val MEALS = listOf("Breakfast", "Lunch", "Dinner", "Snack")

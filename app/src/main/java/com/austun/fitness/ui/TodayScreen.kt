@@ -128,20 +128,8 @@ fun TodayScreen(nav: NavHostController) {
                     Button(onClick = { nav.navigate(Routes.PLANS) }) { Text("Choose a plan") }
                 }
                 else -> {
-                    val day = plan.days[d.nextDayIndex % plan.days.size]
-                    val doneToday = d.sessions.any { it.date == today }
                     Text(plan.name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
-                    Text("Next up: ${day.name}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    Text("${day.exercises.size} exercises • ${day.focus}", style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (doneToday) Text("You already trained today 💪", color = GoodColor, style = MaterialTheme.typography.bodySmall)
-                    VSpace()
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { startWorkout(); nav.navigate(Routes.WORKOUT) }) {
-                            Icon(Icons.Filled.PlayArrow, null); HSpace(4); Text("Start workout")
-                        }
-                        OutlinedButton(onClick = { nav.goTab("train") }) { Text("Details") }
-                    }
+                    NextWorkoutBlock(nav, plan, com.austun.fitness.data.Recovery.next(d, plan))
                 }
             }
         }
@@ -159,12 +147,17 @@ fun TodayScreen(nav: NavHostController) {
     }
 }
 
-/** Creates the active session for the next day of the active plan, prefilled from history. */
-fun startWorkout() {
+/**
+ * Creates the active session for a day of the active plan (the scheduled one by default), prefilled from history.
+ * Doing a different day than scheduled (e.g. to rest sore muscles) leaves the scheduled day next in line.
+ */
+fun startWorkout(dayIndex: Int? = null) {
     val d = Store.data
     if (d.activeSession != null) return
     val plan = Library.plan(d.activePlanId) ?: return
-    val day = plan.days[d.nextDayIndex % plan.days.size]
+    val scheduled = d.nextDayIndex % plan.days.size
+    val idx = dayIndex ?: scheduled
+    val day = plan.days[idx]
     val unit = Units.weightUnit(d.profile.imperial)
     val session = com.austun.fitness.data.WorkoutSession(
         date = Dates.today(),
@@ -172,6 +165,7 @@ fun startWorkout() {
         planName = plan.name,
         dayName = day.name,
         weightUnit = unit,
+        advancesPlan = idx == scheduled,
         exercises = day.exercises.map { ex ->
             val last = lastSetsFor(ex.name)
             com.austun.fitness.data.ExerciseLog(
